@@ -22,95 +22,99 @@ export const STATUS_NAMES_TO_VALUES: Record<string, number> = {
   "on hold": 5,
 };
 
+// "all" is everything except archived; "everything" includes archived.
+export const CONVERSATION_FILTERS = [
+  "open",
+  "unassigned",
+  "archived",
+  "all",
+  "everything",
+] as const;
+export type ConversationFilter = (typeof CONVERSATION_FILTERS)[number];
+
+export const REPORTS = [
+  "volume",
+  "response_time",
+  "channel_summary",
+  "staff",
+  "tags",
+] as const;
+export type ReportName = (typeof REPORTS)[number];
+
+export interface ReamazePerson {
+  name: string | null;
+  email: string | null;
+  mobile?: string | null;
+  display_name?: string | null;
+  data?: Record<string, unknown> | null;
+  "staff?"?: boolean;
+}
+
 export interface ReamazeConversation {
   slug: string;
   subject: string;
   status: number;
-  category: {
-    name: string;
-    slug: string;
-    channel: number;
-  } | null;
   created_at: string;
   updated_at: string;
-  last_customer_message_at: string | null;
-  message: {
-    body: string;
-    created_at: string;
-  };
-  author: {
-    name: string;
-    email: string;
-  };
-  assignee: {
-    name: string;
-    email: string;
-  } | null;
+  hold_until: string | null;
+  perma_url?: string;
+  message_count?: number;
+  last_customer_message: { body: string; created_at: string } | null;
+  author: ReamazePerson | null;
+  assignee: ReamazePerson | null;
   tag_list: string[];
-  data: Record<string, unknown>;
 }
 
 export interface ReamazeMessage {
-  body: string;
+  body: string | null;
+  original_body?: string | null; // only with include=original_body
   created_at: string;
-  visibility: number; // 0 = public, 1 = internal
-  user: {
-    name: string;
-    email: string;
-  };
-  attachments: Array<{
-    url: string;
-    name: string;
-  }>;
+  visibility: number; // 0 = public, 1 = internal note, 2 = collision detected
+  user: ReamazePerson | null;
+  attachments: Array<{ url: string; name?: string | null }>;
+  conversation?: { slug: string; subject: string }; // only in message lists
 }
 
-export interface ReamazeContact {
-  id: string;
-  name: string;
-  email: string;
+export interface ReamazeNote {
+  body: string;
+  created_at: string;
+}
+
+export interface ReamazeContact extends ReamazePerson {
   created_at: string;
   updated_at: string;
-  phone: string | null;
-  mobile: string | null;
-  data: Record<string, unknown>;
-  external_avatar_url: string | null;
-  notes: Array<{
-    body: string;
-    created_at: string;
-  }>;
+  phone?: string | null;
+  notes: ReamazeNote[] | null;
 }
 
 export interface ReamazeResponseTemplate {
   id: number;
-  title: string;
+  name: string;
   body: string;
   subject: string | null;
-  created_at: string;
-  updated_at: string;
+}
+
+export interface ReamazeChannel {
+  name: string;
+  slug: string;
+  email: string | null;
 }
 
 // List response wrappers
-export interface ReamazeConversationListResponse {
-  conversations: ReamazeConversation[];
+interface Paged {
   page_size: number;
   page_count: number;
   total_count: number;
 }
 
-export interface ReamazeMessageListResponse {
+export interface ReamazeConversationListResponse extends Paged {
+  conversations: ReamazeConversation[];
+}
+
+export interface ReamazeMessageListResponse extends Paged {
   messages: ReamazeMessage[];
 }
 
-export interface ReamazeContactListResponse {
+export interface ReamazeContactListResponse extends Paged {
   contacts: ReamazeContact[];
-  page_size: number;
-  page_count: number;
-  total_count: number;
-}
-
-export interface ReamazeResponseTemplateListResponse {
-  response_templates: ReamazeResponseTemplate[];
-  page_size: number;
-  page_count: number;
-  total_count: number;
 }
