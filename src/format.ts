@@ -5,6 +5,19 @@ import {
   type ReamazePerson,
 } from "./types.js";
 
+/** Fails at startup, with a clear message, rather than on every formatted date. */
+export function checkTimeZone(): void {
+  const timeZone = process.env.REAMAZE_TIMEZONE;
+  if (!timeZone) return;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+  } catch {
+    throw new Error(
+      `REAMAZE_TIMEZONE is not a known time zone: "${timeZone}". Use a name like America/Toronto.`
+    );
+  }
+}
+
 /** Dates carry the weekday and zone so they can be quoted without guessing. */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "unknown";

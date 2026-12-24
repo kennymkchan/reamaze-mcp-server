@@ -1,6 +1,8 @@
 // Runs the built server against a fake Reamaze API. Nothing here goes online.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { beforeEach, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
@@ -242,4 +244,15 @@ test("htmlToText keeps text and decodes entities once", () => {
     htmlToText("<style>p{}</style><p>Tom &amp; Jo&#39;s</p><div>1 &amp;lt; 2<br>End</div>"),
     "Tom & Jo's\n1 &lt; 2\nEnd"
   );
+});
+
+test("a mistyped time zone stops the server at startup with a clear message", () => {
+  const entry = fileURLToPath(new URL("../build/index.js", import.meta.url));
+  const { status, stderr } = spawnSync(process.execPath, [entry], {
+    env: { ...process.env, REAMAZE_TIMEZONE: "America/Tronto" },
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+  assert.equal(status, 1);
+  assert.match(stderr, /not a known time zone: "America\/Tronto"/);
 });
